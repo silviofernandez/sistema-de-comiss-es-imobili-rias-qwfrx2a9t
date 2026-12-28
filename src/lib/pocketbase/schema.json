@@ -1,0 +1,451 @@
+{
+  "generatedAt": "2026-12-28T19:37:51.040Z",
+  "collections": [
+    {
+      "name": "users",
+      "type": "auth",
+      "apiRules": {
+        "list": "id = @request.auth.id",
+        "view": "id = @request.auth.id",
+        "create": "",
+        "update": "id = @request.auth.id",
+        "delete": "id = @request.auth.id"
+      },
+      "fields": [
+        {
+          "name": "name",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "avatar",
+          "type": "file",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX `idx_tokenKey__pb_users_auth_` ON `users` (`tokenKey`)",
+        "CREATE UNIQUE INDEX `idx_email__pb_users_auth_` ON `users` (`email`) WHERE `email` != ''"
+      ]
+    },
+    {
+      "name": "corretores",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": "@request.auth.id != ''",
+        "update": "@request.auth.id != ''",
+        "delete": "@request.auth.id != ''"
+      },
+      "fields": [
+        {
+          "name": "nome",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "email",
+          "type": "email",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "telefone",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "creci",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "ativo",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "observacoes",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": ["CREATE INDEX idx_corretores_nome ON corretores (nome)"]
+    },
+    {
+      "name": "captacoes",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": "@request.auth.id != ''",
+        "update": "@request.auth.id != ''",
+        "delete": "@request.auth.id != ''"
+      },
+      "fields": [
+        {
+          "name": "imovel",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "codigo",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "endereco",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "tipo_captador",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": ["externo", "clt"]
+        },
+        {
+          "name": "captador_nome",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "corretor_id",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "corretores"
+        },
+        {
+          "name": "status",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": ["disponivel", "alugado", "inativo"]
+        },
+        {
+          "name": "data_captacao",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "observacoes",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_captacoes_imovel ON captacoes (imovel)",
+        "CREATE INDEX idx_captacoes_status ON captacoes (status)",
+        "CREATE INDEX idx_captacoes_tipo ON captacoes (tipo_captador)"
+      ]
+    },
+    {
+      "name": "locacoes",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": "@request.auth.id != ''",
+        "update": "@request.auth.id != ''",
+        "delete": "@request.auth.id != ''"
+      },
+      "fields": [
+        {
+          "name": "captacao_id",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "captacoes"
+        },
+        {
+          "name": "imovel_nome",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "corretor_id",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "corretores"
+        },
+        {
+          "name": "tipo_captador",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": ["externo", "clt"]
+        },
+        {
+          "name": "captador_nome",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "taxa_contrato",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "mes_primeiro_aluguel",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "data_fechamento",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "locatario_nome",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "faixa_aplicada",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "fechamentos_contados",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "percentual_total",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "percentual_mes",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "percentual_abril",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "comissao_corretor_mes",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "reserva_abril_valor",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "comissao_imobiliaria",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "comissao_captacao_mes",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "comissao_locacao_mes",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "observacoes",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "apurada",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_locacoes_mes ON locacoes (mes_primeiro_aluguel)",
+        "CREATE INDEX idx_locacoes_corretor ON locacoes (corretor_id)",
+        "CREATE INDEX idx_locacoes_apurada ON locacoes (apurada)"
+      ]
+    },
+    {
+      "name": "apuracoes",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": "@request.auth.id != ''",
+        "update": "@request.auth.id != ''",
+        "delete": "@request.auth.id != ''"
+      },
+      "fields": [
+        {
+          "name": "mes_referencia",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "data_pagamento",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "data_encerramento",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "total_locacoes",
+          "type": "number",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "total_taxas",
+          "type": "number",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "total_comissoes_mes",
+          "type": "number",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "total_reserva_abril",
+          "type": "number",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "status",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": ["agendada", "paga"]
+        },
+        {
+          "name": "resumo_corretores",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "observacoes",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": ["CREATE UNIQUE INDEX idx_apuracoes_mes ON apuracoes (mes_referencia)"]
+    }
+  ]
+}
