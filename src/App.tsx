@@ -11,6 +11,10 @@ import CorretoresPage from '@/pages/Corretores'
 import FichaCorretorPage from '@/pages/FichaCorretor'
 import CaptacoesPage from '@/pages/Captacoes'
 import ApuracaoMensalPage from '@/pages/ApuracaoMensal'
+import PessoasPage from '@/pages/Pessoas'
+import LancamentosPage from '@/pages/Lancamentos'
+import ExtratoMensalPage from '@/pages/ExtratoMensal'
+import AdminPage from '@/pages/Admin'
 import NotFound from '@/pages/NotFound'
 
 const App = () => (
@@ -27,6 +31,10 @@ const App = () => (
             <Route path="/corretores/:id" element={<FichaCorretorPage />} />
             <Route path="/captacoes" element={<CaptacoesPage />} />
             <Route path="/apuracao" element={<ApuracaoMensalPage />} />
+            <Route path="/pessoas" element={<PessoasPage />} />
+            <Route path="/lancamentos" element={<LancamentosPage />} />
+            <Route path="/extrato" element={<ExtratoMensalPage />} />
+            <Route path="/admin" element={<AdminPage />} />
           </Route>
           <Route path="*" element={<NotFound />} />
         </Routes>

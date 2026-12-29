@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-28T20:18:03.272Z",
+  "generatedAt": "2026-12-29T13:11:25.962Z",
   "collections": [
     {
       "name": "users",
@@ -446,6 +446,46 @@
         }
       ],
       "indexes": ["CREATE UNIQUE INDEX idx_apuracoes_mes ON apuracoes (mes_referencia)"]
+    },
+    {
+      "name": "metas_ranking",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != ''",
+        "view": "@request.auth.id != ''",
+        "create": "@request.auth.id != ''",
+        "update": "@request.auth.id != ''",
+        "delete": "@request.auth.id != ''"
+      },
+      "fields": [
+        {
+          "name": "mes",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "meta_locacoes",
+          "type": "number",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": ["CREATE UNIQUE INDEX idx_metas_ranking_mes ON metas_ranking (mes)"]
     }
   ]
 }

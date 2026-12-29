@@ -15,6 +15,10 @@ import {
   Menu,
   X,
   UserCircle2,
+  ClipboardList,
+  FileText,
+  ShieldCheck,
+  UserPlus,
 } from 'lucide-react'
 
 export default function Layout() {
@@ -47,9 +51,13 @@ export default function Layout() {
   const navItems = [
     { to: '/', label: 'Painel Geral', icon: LayoutDashboard },
     { to: '/fechamento', label: 'Fechamento Rápido', icon: Zap, highlight: true },
+    { to: '/lancamentos', label: 'Lançamentos', icon: ClipboardList },
+    { to: '/pessoas', label: 'Pessoas', icon: UserPlus },
+    { to: '/extrato', label: 'Extrato Mensal', icon: FileText },
     { to: '/corretores', label: 'Corretores', icon: Users },
     { to: '/captacoes', label: 'Captações', icon: Home },
     { to: '/apuracao', label: 'Apuração Mensal', icon: CalendarCheck2 },
+    { to: '/admin', label: 'Admin', icon: ShieldCheck },
   ]
 
   return (
