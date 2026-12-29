@@ -15,6 +15,7 @@ import PessoasPage from '@/pages/Pessoas'
 import LancamentosPage from '@/pages/Lancamentos'
 import ExtratoMensalPage from '@/pages/ExtratoMensal'
 import AdminPage from '@/pages/Admin'
+import RedefinirSenhaPage from '@/pages/RedefinirSenha'
 import NotFound from '@/pages/NotFound'
 
 const App = () => (
@@ -36,6 +37,7 @@ const App = () => (
             <Route path="/extrato" element={<ExtratoMensalPage />} />
             <Route path="/admin" element={<AdminPage />} />
           </Route>
+          <Route path="/redefinir-senha" element={<RedefinirSenhaPage />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </TooltipProvider>

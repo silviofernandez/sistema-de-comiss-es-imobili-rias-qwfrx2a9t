@@ -14,6 +14,10 @@ interface AuthContextType {
   login: (email: string, pass: string) => Promise<{ success: boolean; error?: string }>
   logout: () => void
   requestPasswordReset: (email: string) => Promise<{ success: boolean; error?: string }>
+  confirmPasswordReset: (
+    token: string,
+    senha: string,
+  ) => Promise<{ success: boolean; error?: string }>
 }
 
 const AuthContext = createContext<AuthContextType>({
@@ -22,6 +26,7 @@ const AuthContext = createContext<AuthContextType>({
   login: async () => ({ success: false }),
   logout: () => {},
   requestPasswordReset: async () => ({ success: false }),
+  confirmPasswordReset: async () => ({ success: false }),
 })
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -93,8 +98,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }
 
+  const confirmPasswordReset = async (token: string, senha: string) => {
+    try {
+      await pb.collection('users').confirmPasswordReset(token, senha, senha)
+      return { success: true }
+    } catch (err: unknown) {
+      const errorMsg =
+        (err as { message?: string })?.message ||
+        'Token de redefinição inválido ou expirado. Solicite um novo link.'
+      return { success: false, error: errorMsg }
+    }
+  }
+
   return (
-    <AuthContext.Provider value={{ user, isLoading, login, logout, requestPasswordReset }}>
+    <AuthContext.Provider
+      value={{ user, isLoading, login, logout, requestPasswordReset, confirmPasswordReset }}
+    >
       {children}
     </AuthContext.Provider>
   )

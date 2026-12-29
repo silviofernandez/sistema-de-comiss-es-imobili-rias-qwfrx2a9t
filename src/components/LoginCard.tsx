@@ -49,7 +49,9 @@ export function LoginCard() {
     const res = await requestPasswordReset(email)
     setSubmitting(false)
     if (res.success) {
-      setSuccessMsg('E-mail de recuperação enviado com sucesso! Verifique sua caixa de entrada.')
+      setSuccessMsg(
+        'Enviamos um link de redefinição para o seu e-mail. Verifique a caixa de entrada (e a pasta de spam).',
+      )
     } else {
       setError(res.error || 'Não foi possível enviar o e-mail de recuperação.')
     }
@@ -65,7 +67,7 @@ export function LoginCard() {
           <CardTitle className="text-2xl font-bold tracking-tight">Sistema de Comissões</CardTitle>
           <CardDescription>
             {isResetMode
-              ? 'Recuperação de senha de acesso do gestor'
+              ? 'Informe seu e-mail para receber o link de redefinição de senha'
               : 'Acesso exclusivo para dono e gestor da imobiliária'}
           </CardDescription>
         </CardHeader>
