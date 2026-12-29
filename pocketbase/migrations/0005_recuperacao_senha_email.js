@@ -32,9 +32,11 @@ migrate(
     }
 
     // ---- 2. Templates de e-mail em pt-BR ----
+    // VITE_FRONTEND_URL é a URL pública onde a SPA está publicada (definida
+    // pelo painel); cai para a URL do backend se não existir.
     const frontendUrl = ($os.getenv('VITE_FRONTEND_URL') || '').replace(/\/+$/, '')
     const pbUrl = ($os.getenv('VITE_POCKETBASE_URL') || '').replace(/\/+$/, '')
-    const appUrl = frontendUrl || pbUrl // fallback: backend serve /_/ (painel)
+    const appUrl = frontendUrl || pbUrl
 
     const cfg2 = app.settings()
     const meta = cfg2.meta
