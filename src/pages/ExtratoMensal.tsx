@@ -4,6 +4,7 @@ import {
   ExtratoPessoa,
   listarMesesFechados,
   fecharMes,
+  mesEstaFechado,
   MesFechado,
 } from '@/services/extratos'
 import { Pessoa } from '@/services/pessoas'

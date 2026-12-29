@@ -236,6 +236,7 @@ export interface LinhaLancamentoCorretor {
   taxa: number
   captou: boolean
   alugou: boolean
+  conta: boolean // assinado + taxa paga (item 3)
   dataAssinatura?: string
   dataPagamentoTaxa?: string
 }
