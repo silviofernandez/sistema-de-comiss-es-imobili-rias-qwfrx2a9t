@@ -26,7 +26,7 @@ import {
 } from '@/components/ui/table'
 import { Separator } from '@/components/ui/separator'
 import { FileDown } from 'lucide-react'
-import { formatarMoeda } from '@/lib/comissoes'
+import { formatarMoeda, formatarDataBR } from '@/lib/comissoes'
 import { useAuth } from '@/contexts/AuthContext'
 import { toast } from '@/hooks/use-toast'
 

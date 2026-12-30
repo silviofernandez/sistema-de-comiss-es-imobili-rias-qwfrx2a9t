@@ -29,7 +29,7 @@ import {
 } from '@/components/ui/table'
 import { Separator } from '@/components/ui/separator'
 import { FileDown, Lock } from 'lucide-react'
-import { formatarMoeda } from '@/lib/comissoes'
+import { formatarMoeda, formatarDataBR } from '@/lib/comissoes'
 import { useAuth, nivelEfetivo } from '@/contexts/AuthContext'
 
 function mesesRecentes(qtd = 18): string[] {
