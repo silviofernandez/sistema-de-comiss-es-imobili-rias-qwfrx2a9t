@@ -30,8 +30,10 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog'
-import { Settings2, Plus, History, Pencil } from 'lucide-react'
+import { Settings2, Plus, History, Pencil, Target } from 'lucide-react'
 import Aprovacoes from '@/components/admin/Aprovacoes'
+import { obterMetaDoMes, salvarMetaDoMes } from '@/services/ranking'
+import { useToast } from '@/hooks/use-toast'
 
 type Tabela = Configuracao['tabela']
 
@@ -46,8 +48,11 @@ function tabelaVazia(): Tabela {
 
 export default function AdminPage() {
   const { user } = useAuth()
+  const { toast } = useToast()
   const [configs, setConfigs] = useState<Configuracao[]>([])
   const [logs, setLogs] = useState<LogAuditoria[]>([])
+  const [meta, setMeta] = useState('')
+  const [salvandoMeta, setSalvandoMeta] = useState(false)
   const [carregando, setCarregando] = useState(true)
   const [dialogAberto, setDialogAberto] = useState(false)
   const [salvando, setSalvando] = useState(false)
@@ -66,7 +71,51 @@ export default function AdminPage() {
     setCarregando(true)
     setConfigs(await listarConfiguracoes())
     setLogs(await listarLogs())
+    try {
+      const mes = new Date().toISOString().slice(0, 7)
+      const m = await obterMetaDoMes(mes)
+      setMeta(m ? String(m.meta_locacoes) : '')
+    } catch {
+      // sem meta definida ainda
+    }
     setCarregando(false)
+  }
+
+  async function salvarMeta(e: React.FormEvent) {
+    e.preventDefault()
+    const n = Number(meta)
+    if (!meta || !Number.isInteger(n) || n < 0) {
+      toast({
+        title: 'Meta inválida',
+        description: 'Informe um número inteiro de locações (0 remove a meta).',
+        variant: 'destructive',
+      })
+      return
+    }
+    setSalvandoMeta(true)
+    try {
+      const mes = new Date().toISOString().slice(0, 7)
+      const anterior = await obterMetaDoMes(mes)
+      const reg = await salvarMetaDoMes(mes, n)
+      await registrarLog(
+        'metas_ranking',
+        reg.id,
+        `Meta de locações de ${mes}`,
+        'meta_locacoes',
+        anterior ? anterior.meta_locacoes : null,
+        n,
+        user?.email || 'gestor',
+      )
+      toast({ title: `Meta de ${mes} salva: ${n} locações.` })
+      await carregar()
+    } catch (err) {
+      toast({
+        title: (err as Error).message || 'Erro ao salvar meta.',
+        variant: 'destructive',
+      })
+    } finally {
+      setSalvandoMeta(false)
+    }
   }
 
   async function handleCriarConfig(e: React.FormEvent) {
@@ -133,6 +182,7 @@ export default function AdminPage() {
       <Tabs defaultValue="config" aria-label="Painel do administrador">
         <TabsList>
           <TabsTrigger value="config">Configuração</TabsTrigger>
+          <TabsTrigger value="meta">Meta do ranking</TabsTrigger>
           <TabsTrigger value="aprovacoes">Aprovações</TabsTrigger>
           <TabsTrigger value="logs">Log de auditoria</TabsTrigger>
         </TabsList>
@@ -413,6 +463,58 @@ export default function AdminPage() {
               </Card>
             ))
           )}
+        </TabsContent>
+
+        <TabsContent value="meta" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-lg">
+                <Target className="w-5 h-5 text-primary" aria-hidden="true" /> Meta de locações do
+                mês
+              </CardTitle>
+              <CardDescription>
+                Meta exibida no Ranking do mês (visível a todos). Quando um corretor fecha esse
+                número de locações, o painel celebra com sino e confetes.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={salvarMeta} className="flex flex-wrap items-end gap-3">
+                <div className="space-y-2">
+                  <Label htmlFor="meta-mes">Mês de referência</Label>
+                  <Input
+                    id="meta-mes"
+                    value={new Date().toLocaleDateString('pt-BR', {
+                      month: 'long',
+                      year: 'numeric',
+                    })}
+                    readOnly
+                    className="w-44 bg-muted"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="meta-locacoes">Meta de locações</Label>
+                  <Input
+                    id="meta-locacoes"
+                    type="number"
+                    min="0"
+                    step="1"
+                    inputMode="numeric"
+                    className="w-40"
+                    placeholder="Ex.: 15"
+                    value={meta}
+                    onChange={(e) => setMeta(e.target.value)}
+                  />
+                </div>
+                <Button type="submit" disabled={salvandoMeta}>
+                  {salvandoMeta ? 'Salvando…' : 'Salvar meta'}
+                </Button>
+              </form>
+              <p className="text-xs text-muted-foreground mt-3">
+                A meta vale só para o mês em curso; defina novamente a cada mês. Deixe em branco
+                para remover.
+              </p>
+            </CardContent>
+          </Card>
         </TabsContent>
 
         <TabsContent value="aprovacoes" className="space-y-4">

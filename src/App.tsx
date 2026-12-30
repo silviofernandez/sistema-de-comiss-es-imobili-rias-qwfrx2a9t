@@ -16,6 +16,7 @@ import PessoasPage from '@/pages/Pessoas'
 import LancamentosPage from '@/pages/Lancamentos'
 import ExtratoMensalPage from '@/pages/ExtratoMensal'
 import AdminPage from '@/pages/Admin'
+import RankingPage from '@/pages/Ranking'
 import RedefinirSenhaPage from '@/pages/RedefinirSenha'
 import NotFound from '@/pages/NotFound'
 
@@ -107,6 +108,7 @@ const App = () => (
                 </ExigirNivel>
               }
             />
+            <Route path="/ranking" element={<RankingPage />} />
             <Route
               path="/admin"
               element={

@@ -20,6 +20,7 @@ import {
   ShieldCheck,
   UserPlus,
   FileDown,
+  Trophy,
 } from 'lucide-react'
 
 export default function Layout() {
@@ -74,6 +75,7 @@ export default function Layout() {
   const soExtratoProprio = nivel === 'extrato_proprio'
 
   const navItems = [
+    { to: '/ranking', label: 'Ranking', icon: Trophy },
     ...(ehGestor ? [{ to: '/', label: 'Painel Geral', icon: LayoutDashboard }] : []),
     ...(ehGestor
       ? [{ to: '/fechamento', label: 'Fechamento Rápido', icon: Zap, highlight: true }]

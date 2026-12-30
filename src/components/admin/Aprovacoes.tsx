@@ -5,7 +5,6 @@ import { registrarLog } from '@/services/logs'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { Label } from '@/components/ui/label'
 import {
   Select,
   SelectContent,
@@ -27,18 +26,18 @@ import { toast } from '@/hooks/use-toast'
 export interface ContaUsuario {
   id: string
   email: string
-  name: string
-  role: 'gestor' | 'corretor' | 'captador_clt'
-  status: 'pendente' | 'aprovado' | 'recusado' | 'inativo'
-  nivel_acesso: 'extrato_proprio' | 'extrato_equipe' | 'total'
-  pessoa: string
+  // Campos reais do schema (migrações 0004/0006): users.nome_completo / papel / status_aprovacao
+  nome_completo: string
+  papel: string
+  status_aprovacao: 'pendente' | 'aprovado' | 'recusado' | 'inativo'
+  nivel_acesso: 'extrato_proprio' | 'extrato_equipe' | ''
+  tipo_pessoa: 'corretor' | 'captador_clt' | ''
   created: string
 }
 
 const NIVEL_LABEL: Record<string, string> = {
   extrato_proprio: 'Extrato próprio (ver/baixar PDF)',
   extrato_equipe: 'Extrato da equipe (ver/editar)',
-  total: 'Acesso total',
 }
 
 const STATUS_LABEL: Record<string, string> = {
@@ -61,11 +60,12 @@ export default function Aprovacoes() {
     try {
       const pend = await pb
         .collection('users')
-        .getFullList<ContaUsuario>({ filter: "status='pendente'", sort: '-created' })
+        .getFullList<ContaUsuario>({ filter: "status_aprovacao='pendente'", sort: '-created' })
       setPendentes(pend)
-      const todas = await pb
-        .collection('users')
-        .getFullList<ContaUsuario>({ filter: "status!='pendente'", sort: '-created' })
+      const todas = await pb.collection('users').getFullList<ContaUsuario>({
+        filter: "status_aprovacao!='pendente'",
+        sort: '-created',
+      })
       setContas(todas)
     } catch {
       toast({
@@ -85,7 +85,7 @@ export default function Aprovacoes() {
   async function aprovar(u: ContaUsuario, nivel: string) {
     try {
       await pb.collection('users').update(u.id, {
-        status: 'aprovado',
+        status_aprovacao: 'aprovado',
         nivel_acesso: nivel,
       })
       await registrarLog(
@@ -106,7 +106,7 @@ export default function Aprovacoes() {
 
   async function recusar(u: ContaUsuario) {
     try {
-      await pb.collection('users').update(u.id, { status: 'recusado' })
+      await pb.collection('users').update(u.id, { status_aprovacao: 'recusado' })
       await registrarLog(
         'users',
         u.id,
@@ -142,43 +142,25 @@ export default function Aprovacoes() {
     }
   }
 
-  async function inativar(u: ContaUsuario) {
+  async function mudarStatus(u: ContaUsuario, novo: 'inativo' | 'aprovado') {
     try {
-      await pb.collection('users').update(u.id, { status: 'inativo' })
+      await pb.collection('users').update(u.id, { status_aprovacao: novo })
       await registrarLog(
         'users',
         u.id,
-        `Inativou conta de ${u.email}`,
-        'status',
-        'aprovado',
-        'inativo',
+        novo === 'inativo' ? `Inativou conta de ${u.email}` : `Reativou conta de ${u.email}`,
+        'status_aprovacao',
+        u.status_aprovacao,
+        novo,
         usuarioLogado?.email || 'gestor',
       )
-      toast({ title: `${u.email} inativado.` })
-      await carregar()
-      return
-    } catch (e) {
-      toast({ title: (e as Error).message || 'Erro ao inativar.', variant: 'destructive' })
-    }
-    return
-  }
-
-  async function reativar(u: ContaUsuario) {
-    try {
-      await pb.collection('users').update(u.id, { status: 'aprovado' })
-      await registrarLog(
-        'users',
-        u.id,
-        `Reativou conta de ${u.email}`,
-        'status',
-        'inativo',
-        'aprovado',
-        usuarioLogado?.email || 'gestor',
-      )
-      toast({ title: `${u.email} reativado.` })
+      toast({ title: novo === 'inativo' ? `${u.email} inativado.` : `${u.email} reativado.` })
       await carregar()
     } catch (e) {
-      toast({ title: (e as Error).message || 'Erro ao reativar.', variant: 'destructive' })
+      toast({
+        title: (e as Error).message || 'Erro ao alterar status.',
+        variant: 'destructive',
+      })
     }
   }
 
@@ -215,15 +197,15 @@ export default function Aprovacoes() {
                 <TableBody>
                   {pendentes.map((u) => (
                     <TableRow key={u.id}>
-                      <TableCell className="font-medium">{u.name}</TableCell>
+                      <TableCell className="font-medium">{u.nome_completo || u.email}</TableCell>
                       <TableCell>{u.email}</TableCell>
                       <TableCell>
-                        <Badge variant="outline">{rotuloTipo(u.role)}</Badge>
+                        <Badge variant="outline">{rotuloTipo(u.tipo_pessoa || u.papel)}</Badge>
                       </TableCell>
                       <TableCell>{new Date(u.created).toLocaleDateString('pt-BR')}</TableCell>
                       <TableCell>
                         <Select
-                          value={nivelEscolhido[u.id] || u.nivel_acesso}
+                          value={nivelEscolhido[u.id] || u.nivel_acesso || 'extrato_proprio'}
                           onValueChange={(v) => setNivelEscolhido((s) => ({ ...s, [u.id]: v }))}
                         >
                           <SelectTrigger
@@ -246,7 +228,12 @@ export default function Aprovacoes() {
                         <div className="flex gap-2 justify-end">
                           <Button
                             size="sm"
-                            onClick={() => aprovar(u, nivelEscolhido[u.id] || u.nivel_acesso)}
+                            onClick={() =>
+                              aprovar(
+                                u,
+                                nivelEscolhido[u.id] || u.nivel_acesso || 'extrato_proprio',
+                              )
+                            }
                           >
                             <Check className="w-4 h-4 mr-1" aria-hidden="true" /> Aprovar
                           </Button>
@@ -287,50 +274,67 @@ export default function Aprovacoes() {
                     <TableHead>E-mail</TableHead>
                     <TableHead>Tipo</TableHead>
                     <TableHead>Status</TableHead>
-                    <TableHead>Nível</TableHead>
-                    <TableHead className="text-right">Ações</TableHead>
+                    <TableHead>Nível / ações</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {contas.map((u) => (
                     <TableRow key={u.id}>
-                      <TableCell className="font-medium">{u.name}</TableCell>
+                      <TableCell className="font-medium">{u.nome_completo || u.email}</TableCell>
                       <TableCell>{u.email}</TableCell>
                       <TableCell>
-                        <Badge variant="outline">{rotuloTipo(u.role)}</Badge>
+                        <Badge variant="outline">{rotuloTipo(u.tipo_pessoa || u.papel)}</Badge>
                       </TableCell>
                       <TableCell>
                         <Badge
                           variant={
-                            u.status === 'aprovado'
+                            u.status_aprovacao === 'aprovado'
                               ? 'default'
-                              : u.status === 'inativo'
+                              : u.status_aprovacao === 'inativo'
                                 ? 'secondary'
                                 : 'destructive'
                           }
                         >
-                          {STATUS_LABEL[u.status]}
+                          {STATUS_LABEL[u.status_aprovacao] || u.status_aprovacao}
                         </Badge>
                       </TableCell>
                       <TableCell>
-                        <Select value={u.nivel_acesso} onValueChange={(v) => alterarNivel(u, v)}>
-                          <SelectTrigger
-                            className="w-64"
-                            aria-label={`Nível de acesso de ${u.email}`}
+                        <div className="flex items-center gap-2">
+                          <Select
+                            value={u.nivel_acesso || 'extrato_proprio'}
+                            onValueChange={(v) => alterarNivel(u, v)}
                           >
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="extrato_proprio">Extrato próprio</SelectItem>
-                            <SelectItem value="extrato_equipe">Extrato da equipe</SelectItem>
-                          </SelectContent>
-                        </Select>
-                        <Button size="sm" variant="ghost" onClick={() => inativar(u)}>
-                          <Ban className="w-4 h-4" aria-hidden="true" />
-                        </Button>
-                        <Button size="sm" variant="ghost" onClick={() => reativar(u)}>
-                          <RotateCcw className="w-4 h-4" aria-hidden="true" />
-                        </Button>
+                            <SelectTrigger
+                              className="w-56"
+                              aria-label={`Nível de acesso de ${u.email}`}
+                            >
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="extrato_proprio">Extrato próprio</SelectItem>
+                              <SelectItem value="extrato_equipe">Extrato da equipe</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          {u.status_aprovacao === 'inativo' ? (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              aria-label={`Reativar conta de ${u.email}`}
+                              onClick={() => mudarStatus(u, 'aprovado')}
+                            >
+                              <RotateCcw className="w-4 h-4" aria-hidden="true" />
+                            </Button>
+                          ) : (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              aria-label={`Inativar conta de ${u.email}`}
+                              onClick={() => mudarStatus(u, 'inativo')}
+                            >
+                              <Ban className="w-4 h-4" aria-hidden="true" />
+                            </Button>
+                          )}
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -344,9 +348,9 @@ export default function Aprovacoes() {
   )
 }
 
-function rotuloTipo(role: string): string {
-  if (role === 'gestor') return 'Gestor'
-  if (role === 'corretor') return 'Corretor'
-  if (role === 'captador_clt') return 'Captador CLT'
-  return role
+function rotuloTipo(tipo: string): string {
+  if (tipo === 'gestor') return 'Gestor'
+  if (tipo === 'corretor') return 'Corretor'
+  if (tipo === 'captador_clt') return 'Captador CLT'
+  return tipo || '—'
 }
