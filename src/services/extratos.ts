@@ -74,7 +74,9 @@ export function mesEstaFechado(meses: MesFechado[], mes: string): boolean {
 
 /**
  * Extrato mensal de uma pessoa (item 6). Captação sem locação aparece com R$ 0.
- * Captador CLT: faixa única por imóvel. Corretor: percentuais 60/40 por faixa do MÊS.
+ * Captador CLT: valor fixo por imóvel alugado (que ele captou). Corretor: os percentuais
+ * da faixa (ex.: 30% captação + 20% locação) JÁ SÃO a divisão 60/40 da taxa — não se
+ * aplica a divisão de novo.
  */
 export function montarExtrato(
   pessoa: Pessoa,
@@ -100,14 +102,19 @@ export function montarExtrato(
 
   if (pessoa.tipo === 'captador_clt') {
     const faixaClt = cfg.tabela.faixas_captador
-    const conta = doMes.filter((l) => comissaoConta(l))
+    // Faixa/valor do captador CLT contam SOMENTE imóveis que ele captou e que foram
+    // alugados (assinado + taxa paga). Locação que ele apenas fechou não conta para ele.
+    const conta = doMes.filter((l) => comissaoConta(l) && l.captador_id === pessoa.id)
     const qtd = conta.length
     const fx =
       faixaClt.find((f) => qtd >= f.min && (f.max === null || qtd <= f.max)) ||
       faixaClt[faixaClt.length - 1]
     const valorPorImovel = qtd > 0 ? fx.valor_por_imovel : 0
     for (const l of doMes) {
-      const c = comissaoConta(l)
+      // Captador CLT só recebe por imóveis que ELE captou e que foram alugados
+      // (contrato assinado E taxa paga). Locação que ele apenas fechou (imóvel de
+      // outra pessoa) não paga nada a ele — nem percentual, nem comissão por alugar.
+      const c = comissaoConta(l) && l.captador_id === pessoa.id
       if (l.captador_id === pessoa.id) totalCaptado++
       if (c) totalAlugado++
       const valor = c ? valorPorImovel : 0
@@ -145,9 +152,8 @@ export function montarExtrato(
     }
   }
 
-  // Corretor
-  const divCap = (cfg.tabela.divisao_captacao || 60) / 100
-  const divLoc = 1 - divCap
+  // Corretor. Os percentuais da faixa (ex.: 30% captação + 20% locação) JÁ SÃO a divisão
+  // 60/40 da taxa — a divisão NÃO se aplica de novo.
   const fechadasNoMes = doMes.filter((l) => l.alugou_id === pessoa.id && comissaoConta(l))
   const qtdFechadas = fechadasNoMes.length
   const fx =
@@ -167,12 +173,12 @@ export function montarExtrato(
     let resCap = 0
     let resLoc = 0
     if (conta && captou) {
-      comCap = ((Number(l.taxa_contrato) || 0) * fx.pct_captacao_mes * divCap) / 100
-      resCap = ((Number(l.taxa_contrato) || 0) * fx.pct_captacao_abril * divCap) / 100
+      comCap = ((Number(l.taxa_contrato) || 0) * fx.pct_captacao_mes) / 100
+      resCap = ((Number(l.taxa_contrato) || 0) * fx.pct_captacao_abril) / 100
     }
     if (conta && alugou) {
-      comLoc = ((Number(l.taxa_contrato) || 0) * fx.pct_locacao_mes * divLoc) / 100
-      resLoc = ((Number(l.taxa_contrato) || 0) * fx.pct_locacao_abril * divLoc) / 100
+      comLoc = ((Number(l.taxa_contrato) || 0) * fx.pct_locacao_mes) / 100
+      resLoc = ((Number(l.taxa_contrato) || 0) * fx.pct_locacao_abril) / 100
     }
     const valor = Math.round((comCap + comLoc) * 100) / 100
     const reserva = Math.round((resCap + resLoc) * 100) / 100
@@ -196,7 +202,7 @@ export function montarExtrato(
     })
     if (l.pagar_captacao_novamente && captou && conta && alugou) {
       // Imóvel realugado com pagamento de captação aprovado pelo gestor: soma a captação de novo
-      const extra = ((Number(l.taxa_contrato) || 0) * fx.pct_captacao_mes * divCap) / 100
+      const extra = ((Number(l.taxa_contrato) || 0) * fx.pct_captacao_mes) / 100
       totalReceber += Math.round(extra * 100) / 100
       linhas[linhas.length - 1].valor = Math.round((valor + extra) * 100) / 100
       linhas[linhas.length - 1].participacao = 'Captou e alugou (realugado — captação paga de novo)'
