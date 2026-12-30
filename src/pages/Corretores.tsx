@@ -150,8 +150,8 @@ export default function CorretoresPage() {
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Corretores</h1>
           <p className="text-muted-foreground text-sm mt-1">
-            Gestão de corretores, faixas ativas (0–14: 55%, 15–19: 62%, 20+: 68%), fechamentos e
-            bônus de abril.
+            Gestão de corretores, faixas configuráveis no Admin (faixas de locações e valores),
+            fechamentos e reserva de abril.
           </p>
         </div>
 

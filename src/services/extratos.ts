@@ -76,7 +76,7 @@ export function mesEstaFechado(meses: MesFechado[], mes: string): boolean {
  * Extrato mensal de uma pessoa (item 6). Captação sem locação aparece com R$ 0.
  * Captador CLT: valor fixo por imóvel alugado (que ele captou). Corretor: os percentuais
  * da faixa (ex.: 30% captação + 20% locação) JÁ SÃO a divisão 60/40 da taxa — não se
- * aplica a divisão de novo.
+ * aplica a divisão de novo. Percentuais vêm da TABELA CONFIGURÁVEL (cfg), nunca hardcoded.
  */
 export function montarExtrato(
   pessoa: Pessoa,
@@ -168,6 +168,8 @@ export function montarExtrato(
     if (alugou) totalAlugado++
     const mesLanc = mesDaComissao(l)
     const conta = comissaoConta(l) && mesLanc === mes
+    // A data que contou = a MAIS RECENTE entre assinatura do contrato e pagamento da taxa
+    const dataContou = [l.data_assinatura, l.data_pagamento_taxa].filter(Boolean).sort().pop() || ''
     let comCap = 0
     let comLoc = 0
     let resCap = 0
@@ -180,11 +182,13 @@ export function montarExtrato(
       comLoc = ((Number(l.taxa_contrato) || 0) * fx.pct_locacao_mes) / 100
       resLoc = ((Number(l.taxa_contrato) || 0) * fx.pct_locacao_abril) / 100
     }
+    // Os percentuais da faixa JÁ SÃO a divisão 60/40 da taxa — a divisão NÃO se aplica de novo.
     const valor = Math.round((comCap + comLoc) * 100) / 100
     const reserva = Math.round((resCap + resLoc) * 100) / 100
     totalReceber += valor
     totalReserva += reserva
     const participacao = captou && alugou ? 'Captou e alugou' : alugou ? 'Só alugou' : 'Só captou'
+    const realugado = !!(l.pagar_captacao_novamente && captou && conta && alugou)
     linhas.push({
       lancamentoId: l.id,
       codigo: l.codigo_imovel,
@@ -192,7 +196,7 @@ export function montarExtrato(
       participacao,
       dataCaptacao: l.data_captacao || '',
       dataAssinatura: l.data_assinatura || '',
-      dataContou: mesLanc ? mesLanc : '',
+      dataContou, // ISO (AAAA-MM-DD); as telas formatam em dd/mm/aaaa
       quemAlugouNome: l.expand?.alugou_id?.nome || '—',
       valor,
       valorLocacao: Math.round(comLoc * 100) / 100,
@@ -200,7 +204,7 @@ export function montarExtrato(
       conta: comissaoConta(l),
       pagarCincoVezes: !!(l.pagar_captacao_novamente && captou),
     })
-    if (l.pagar_captacao_novamente && captou && conta && alugou) {
+    if (realugado) {
       // Imóvel realugado com pagamento de captação aprovado pelo gestor: soma a captação de novo
       const extra = ((Number(l.taxa_contrato) || 0) * fx.pct_captacao_mes) / 100
       totalReceber += Math.round(extra * 100) / 100

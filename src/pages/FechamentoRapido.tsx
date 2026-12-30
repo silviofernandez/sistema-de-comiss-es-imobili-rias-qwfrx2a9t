@@ -26,6 +26,13 @@ import {
   HelpCircle,
 } from 'lucide-react'
 
+/** Rótulos/guia das faixas do corretor (default do sistema; a tabela real vem do Admin). */
+const FAIXAS_GUIA = [
+  { rotulo: '0-14', total: 55, mes: 50, abril: 5 },
+  { rotulo: '15-19', total: 62, mes: 55, abril: 7 },
+  { rotulo: '20+', total: 68, mes: 60, abril: 8 },
+]
+
 export default function FechamentoRapidoPage() {
   const navigate = useNavigate()
   const [corretores, setCorretores] = useState<Corretor[]>([])
@@ -191,8 +198,9 @@ export default function FechamentoRapidoPage() {
         </div>
         <h1 className="text-3xl font-bold tracking-tight">Fechamento Rápido</h1>
         <p className="text-muted-foreground text-sm mt-1">
-          Preencha os dados essenciais para registrar a locação. A comissão por faixa (55%, 62%,
-          68%), divisão 60/40 e reserva de abril são calculadas automaticamente.
+          Preencha os dados essenciais para registrar a locação. A comissão segue a faixa vigente da
+          tabela configurável no Admin (percentuais do mês + reserva de abril, já na divisão 60/40)
+          e é calculada automaticamente.
         </p>
       </div>
 
@@ -593,7 +601,7 @@ export default function FechamentoRapidoPage() {
                     />
                     <div>
                       <strong>Regra CLT aplicada:</strong> O imóvel foi captado pelo CLT da
-                      imobiliária. O corretor recebe apenas a parcela de locação (40% da sua faixa ={' '}
+                      imobiliária. O corretor recebe apenas a parcela de locação da sua faixa (
                       {calculoPrevisto.percentualTotalCorretor}%). A parte de captação fica retida
                       com a imobiliária.
                     </div>
@@ -606,8 +614,8 @@ export default function FechamentoRapidoPage() {
                     />
                     <div>
                       <strong>Captação Própria:</strong> O corretor captou e fechou a locação.
-                      Recebe a faixa cheia ({calculoPrevisto.percentualTotalCorretor}%): 60%
-                      captação + 40% locação.
+                      Recebe a faixa cheia ({calculoPrevisto.percentualTotalCorretor}%) — já é a
+                      divisão 60/40 da taxa (captação + locação).
                     </div>
                   </div>
                 ) : (
@@ -629,25 +637,21 @@ export default function FechamentoRapidoPage() {
                   Tabela Oficial de Faixas:
                 </div>
                 <div className="grid grid-cols-3 gap-1 pt-1 text-center font-mono">
-                  <div
-                    className={`p-1.5 rounded border ${calculoPrevisto.faixa === '0-14' ? 'bg-primary/10 border-primary font-bold text-primary' : 'bg-muted/30'}`}
-                  >
-                    0–14: 55%
-                    <div className="text-[9px] font-normal">(50% + 5%)</div>
-                  </div>
-                  <div
-                    className={`p-1.5 rounded border ${calculoPrevisto.faixa === '15-19' ? 'bg-primary/10 border-primary font-bold text-primary' : 'bg-muted/30'}`}
-                  >
-                    15–19: 62%
-                    <div className="text-[9px] font-normal">(55% + 7%)</div>
-                  </div>
-                  <div
-                    className={`p-1.5 rounded border ${calculoPrevisto.faixa === '20+' ? 'bg-primary/10 border-primary font-bold text-primary' : 'bg-muted/30'}`}
-                  >
-                    20+: 68%
-                    <div className="text-[9px] font-normal">(60% + 8%)</div>
-                  </div>
+                  {FAIXAS_GUIA.map((f) => (
+                    <div
+                      key={f.rotulo}
+                      className={`p-1.5 rounded border ${calculoPrevisto.faixa === f.rotulo ? 'bg-primary/10 border-primary font-bold text-primary' : 'bg-muted/30'}`}
+                    >
+                      {f.rotulo}: {f.total}%
+                      <div className="text-[9px] font-normal">
+                        ({f.mes}% + {f.abril}%)
+                      </div>
+                    </div>
+                  ))}
                 </div>
+                <p className="text-[10px] italic">
+                  Percentuais conforme a tabela configurável vigente no Admin (Configuração).
+                </p>
               </div>
             </CardContent>
           </Card>

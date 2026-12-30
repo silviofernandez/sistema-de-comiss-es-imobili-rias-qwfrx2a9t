@@ -1,75 +1,67 @@
 /**
- * Utilitários de cálculo de comissões imobiliárias
+ * Utilitários de cálculo de comissões imobiliárias.
+ *
+ * Fonte única de verdade: a TABELA CONFIGURÁVEL do Admin (coleção `configuracoes`,
+ * faixas_corretor / faixas_captador / divisão 60/40). Nenhuma faixa fica hardcoded aqui:
+ * quando nenhuma tabela é passada, usa-se a CONFIGURACAO_PADRAO (que espelha a tabela
+ * padrão do Admin). Mudar o percentual no Admin muda o cálculo.
  *
  * Regras do negócio:
- * 1. Contagem de fechamentos do corretor:
- *    Conta TODA locação fechada pelo corretor (a que ele captou e alugou E a de imóveis captados pelo CLT).
- * 2. Faixas:
- *    - Faixa 1: 0 a 14 locações -> 55% total (50% no mês + 5% reserva abril)
- *    - Faixa 2: 15 a 19 locações -> 62% total (55% no mês + 7% reserva abril)
- *    - Faixa 3: 20 ou mais locações -> 68% total (60% no mês + 8% reserva abril)
- * 3. Divisão entre captação (60%) e locação (40%):
- *    - Quando a captação é do corretor (ou captador parceiro externo onde o corretor alugou e captou):
- *      O corretor recebe os 100% da sua comissão (60% captação + 40% locação).
- *      Na taxa padrão de R$ 1.400:
- *      Faixa 1 (55% total = R$ 770): R$ 462 captação (60%) + R$ 308 locação (40%).
- *        No mês recebe 50% = R$ 700 (R$ 420 captação + R$ 280 locação) e reserva abril 5% = R$ 70.
- *      Faixa 2 (62% total = R$ 868): R$ 520,80 captação + R$ 347,20 locação.
- *        No mês recebe 55% = R$ 770 e reserva abril 7% = R$ 98.
- *      Faixa 3 (68% total = R$ 952): R$ 571,20 captação + R$ 380,80 locação.
- *        No mês recebe 60% = R$ 840 e reserva abril 8% = R$ 112.
- *    - Quando a captação é do CLT da imobiliária (ou parceiro externo que não o corretor que alugou):
- *      O corretor que fechou a locação recebe SOMENTE a parte de locação: 40% da faixa.
- *      Faixa 1: 40% de 55% = 22% (20% no mês + 2% reserva de abril).
- *        Na taxa de R$ 1.400: R$ 280 no mês + R$ 28 reserva abril = R$ 308 total (exatamente os R$ 308 de locação!).
- *      Faixa 2: 40% de 62% = 24.8% (22% no mês + 2.8% reserva de abril).
- *        Na taxa de R$ 1.400: R$ 308 no mês + R$ 39,20 reserva abril = R$ 347,20 total.
- *      Faixa 3: 40% de 68% = 27.2% (24% no mês + 3.2% reserva de abril).
- *        Na taxa de R$ 1.400: R$ 336 no mês + R$ 44,80 reserva abril = R$ 380,80 total.
- *      A parte de captação fica retida com a imobiliária.
+ * 1. Contagem de fechamentos do corretor: conta TODA locação fechada por ele
+ *    (a que ele captou e alugou E a de imóveis captados pelo captador CLT).
+ * 2. Os percentuais de cada faixa (ex.: 30% captação + 20% locação = 50% no mês, 5% reserva)
+ *    JÁ SÃO a divisão 60/40 da taxa — a divisão NUNCA se aplica de novo.
+ * 3. Imóvel do Captador CLT (ou captador externo diferente de quem alugou): o corretor que
+ *    fechou recebe SOMENTE a parte de locação da faixa (ex.: 20% na 1ª faixa).
+ * 4. Captador CLT: valor fixo por imóvel alugado no mês (faixas_captador), sem percentual
+ *    nem bônus de abril.
  */
 
+import { CONFIGURACAO_PADRAO, Configuracao } from '@/services/configuracoes'
+
+export type TabelaComissoes = Configuracao['tabela']
+
 export interface FaixaInfo {
-  faixa: '0-14' | '15-19' | '20+'
+  faixa: string
   nome: string
-  percentualTotal: number // 55, 62 ou 68
-  percentualMes: number // 50, 55 ou 60
-  percentualAbril: number // 5, 7 ou 8
-  percentualCaptacaoTotal: number // 60% do percentualTotal (33%, 37.2%, 40.8%)
-  percentualLocacaoTotal: number // 40% do percentualTotal (22%, 24.8%, 27.2%)
+  percentualTotal: number // mês + abril
+  percentualMes: number // captação + locação no mês
+  percentualAbril: number // reserva de abril
+  percentualCaptacaoTotal: number // parte de captação (mês + abril)
+  percentualLocacaoTotal: number // parte de locação (mês + abril)
 }
 
-export function obterFaixaCorretor(totalFechamentos: number): FaixaInfo {
-  if (totalFechamentos >= 20) {
-    return {
-      faixa: '20+',
-      nome: 'Faixa 3 (20+ locações)',
-      percentualTotal: 68,
-      percentualMes: 60,
-      percentualAbril: 8,
-      percentualCaptacaoTotal: 40.8, // 68 * 0.6
-      percentualLocacaoTotal: 27.2, // 68 * 0.4
-    }
-  }
-  if (totalFechamentos >= 15) {
-    return {
-      faixa: '15-19',
-      nome: 'Faixa 2 (15-19 locações)',
-      percentualTotal: 62,
-      percentualMes: 55,
-      percentualAbril: 7,
-      percentualCaptacaoTotal: 37.2, // 62 * 0.6
-      percentualLocacaoTotal: 24.8, // 62 * 0.4
-    }
-  }
+function round2(v: number): number {
+  return Math.round((Number(v) || 0) * 100) / 100
+}
+
+/** Linha bruta da faixa do corretor na tabela configurável. */
+function faixaRow(totalFechamentos: number, tabela: TabelaComissoes) {
+  const faixas = tabela.faixas_corretor
+  return (
+    faixas.find(
+      (f) => totalFechamentos >= f.min && (f.max === null || totalFechamentos <= f.max),
+    ) || faixas[faixas.length - 1]
+  )
+}
+
+/** Faixa do corretor a partir da TABELA CONFIGURÁVEL (nunca de constantes hardcoded). */
+export function obterFaixaCorretor(
+  totalFechamentos: number,
+  tabela: TabelaComissoes = CONFIGURACAO_PADRAO,
+): FaixaInfo {
+  const fx = faixaRow(totalFechamentos, tabela)
+  const rotulo = `${fx.min}${fx.max === null ? '+' : `-${fx.max}`}`
   return {
-    faixa: '0-14',
-    nome: 'Faixa 1 (0-14 locações)',
-    percentualTotal: 55,
-    percentualMes: 50,
-    percentualAbril: 5,
-    percentualCaptacaoTotal: 33.0, // 55 * 0.6
-    percentualLocacaoTotal: 22.0, // 55 * 0.4
+    faixa: rotulo,
+    nome: `Faixa (${rotulo} locações)`,
+    percentualTotal: round2(
+      fx.pct_captacao_mes + fx.pct_locacao_mes + fx.pct_captacao_abril + fx.pct_locacao_abril,
+    ),
+    percentualMes: round2(fx.pct_captacao_mes + fx.pct_locacao_mes),
+    percentualAbril: round2(fx.pct_captacao_abril + fx.pct_locacao_abril),
+    percentualCaptacaoTotal: round2(fx.pct_captacao_mes + fx.pct_captacao_abril),
+    percentualLocacaoTotal: round2(fx.pct_locacao_mes + fx.pct_locacao_abril),
   }
 }
 
@@ -78,19 +70,21 @@ export interface CalculoComissaoParams {
   totalFechamentos: number // total acumulado antes ou incluindo
   tipoCaptador: 'clt' | 'externo'
   corretorEOCaptador: boolean // se o corretor que alugou é quem também captou
+  /** Tabela vigente (Admin). Opcional: cai na CONFIGURACAO_PADRAO. */
+  tabela?: TabelaComissoes
 }
 
 export interface ResultadoComissao {
-  faixa: '0-14' | '15-19' | '20+'
+  faixa: string
   faixaNome: string
   taxaContrato: number
   ehClt: boolean
   corretorEOCaptador: boolean
 
   // Percentuais aplicados ao corretor
-  percentualTotalCorretor: number // ex: 55% se captou+alugou, ou 22% se só alugou (CLT)
-  percentualMesCorretor: number // ex: 50% ou 20%
-  percentualAbrilCorretor: number // ex: 5% ou 2%
+  percentualTotalCorretor: number
+  percentualMesCorretor: number
+  percentualAbrilCorretor: number
 
   // Valores financeiros do corretor
   comissaoCorretorMes: number // o que recebe no mês do fechamento
@@ -98,8 +92,8 @@ export interface ResultadoComissao {
   comissaoCorretorTotal: number // mes + reserva
 
   // Decomposição 60/40 de referência
-  valorCaptacaoReferencia: number // 60% do bolo total da faixa
-  valorLocacaoReferencia: number // 40% do bolo total da faixa
+  valorCaptacaoReferencia: number
+  valorLocacaoReferencia: number
 
   // Imobiliária
   comissaoImobiliaria: number // taxa - total pago/reservado ao corretor
@@ -110,50 +104,40 @@ export function calcularComissao({
   totalFechamentos,
   tipoCaptador,
   corretorEOCaptador,
+  tabela = CONFIGURACAO_PADRAO,
 }: CalculoComissaoParams): ResultadoComissao {
   const taxa = Math.max(0, Number(taxaContrato) || 0)
-  const faixaInfo = obterFaixaCorretor(totalFechamentos)
+  const fx = faixaRow(totalFechamentos, tabela)
+  const info = obterFaixaCorretor(totalFechamentos, tabela)
 
   const ehClt = tipoCaptador === 'clt'
 
-  // Se o imóvel é do CLT ou se captador externo foi outra pessoa e o corretor apenas alugou:
-  // O corretor que fechou a locação recebe SOMENTE a parte de locação (40% da sua faixa).
-  // Se o corretor que alugou foi quem captou (corretorEOCaptador = true e tipoCaptador = 'externo'), ele ganha 100% da faixa (60% captação + 40% locação).
+  // Imóvel do CLT (ou captador externo que não o corretor que alugou): o corretor que fechou
+  // a locação recebe SOMENTE a parte de locação da faixa (ex.: 20% na 1ª). Se ele mesmo
+  // captou e alugou, recebe a faixa inteira (parte captação + parte locação).
   const recebeApenasLocacao = ehClt || !corretorEOCaptador
 
-  let percentualTotalCorretor: number
-  let percentualMesCorretor: number
-  let percentualAbrilCorretor: number
+  const percentualMesCorretor = recebeApenasLocacao
+    ? fx.pct_locacao_mes
+    : round2(fx.pct_captacao_mes + fx.pct_locacao_mes)
+  const percentualAbrilCorretor = recebeApenasLocacao
+    ? fx.pct_locacao_abril
+    : round2(fx.pct_captacao_abril + fx.pct_locacao_abril)
+  const percentualTotalCorretor = round2(percentualMesCorretor + percentualAbrilCorretor)
 
-  if (recebeApenasLocacao) {
-    // 40% da comissão total da faixa
-    percentualTotalCorretor = Number((faixaInfo.percentualTotal * 0.4).toFixed(2)) // 22.0, 24.8, 27.2
-    percentualMesCorretor = Number((faixaInfo.percentualMes * 0.4).toFixed(2)) // 20.0, 22.0, 24.0
-    percentualAbrilCorretor = Number((faixaInfo.percentualAbril * 0.4).toFixed(2)) // 2.0, 2.8, 3.2
-  } else {
-    // Ganha 100% da faixa (60% captação + 40% locação)
-    percentualTotalCorretor = faixaInfo.percentualTotal // 55, 62, 68
-    percentualMesCorretor = faixaInfo.percentualMes // 50, 55, 60
-    percentualAbrilCorretor = faixaInfo.percentualAbril // 5, 7, 8
-  }
+  const comissaoCorretorMes = round2((taxa * percentualMesCorretor) / 100)
+  const reservaAbrilValor = round2((taxa * percentualAbrilCorretor) / 100)
+  const comissaoCorretorTotal = round2(comissaoCorretorMes + reservaAbrilValor)
 
-  const comissaoCorretorMes = Number(((taxa * percentualMesCorretor) / 100).toFixed(2))
-  const reservaAbrilValor = Number(((taxa * percentualAbrilCorretor) / 100).toFixed(2))
-  const comissaoCorretorTotal = Number((comissaoCorretorMes + reservaAbrilValor).toFixed(2))
+  // Valores de referência da faixa cheia para a taxa (60% captação / 40% locação)
+  const valorCaptacaoReferencia = round2((taxa * info.percentualCaptacaoTotal) / 100)
+  const valorLocacaoReferencia = round2((taxa * info.percentualLocacaoTotal) / 100)
 
-  // Valores de referência teóricos da faixa cheia para a taxa
-  const valorCaptacaoReferencia = Number(
-    ((taxa * faixaInfo.percentualCaptacaoTotal) / 100).toFixed(2),
-  )
-  const valorLocacaoReferencia = Number(
-    ((taxa * faixaInfo.percentualLocacaoTotal) / 100).toFixed(2),
-  )
-
-  const comissaoImobiliaria = Number((taxa - comissaoCorretorTotal).toFixed(2))
+  const comissaoImobiliaria = round2(taxa - comissaoCorretorTotal)
 
   return {
-    faixa: faixaInfo.faixa,
-    faixaNome: faixaInfo.nome,
+    faixa: info.faixa,
+    faixaNome: info.nome,
     taxaContrato: taxa,
     ehClt,
     corretorEOCaptador,

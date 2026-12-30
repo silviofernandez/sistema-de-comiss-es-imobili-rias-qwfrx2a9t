@@ -71,7 +71,7 @@ function exportarPDF(extrato: ExtratoPessoa, mes: string) {
         <td>${l.codigo}</td>
         <td>${l.dataCaptacao || '—'}</td>
         <td>${l.quemAlugouNome}</td>
-        <td>${l.dataContou || '—'}</td>
+        <td>${l.dataContou ? formatarDataBR(l.dataContou) : '—'}</td>
         <td style="text-align:right">${formatarMoeda(l.valor)}</td>
       </tr>`,
     )
@@ -282,7 +282,7 @@ export default function ExtratoMensalPage() {
                           </TableCell>
                           {e.tipo === 'corretor' && <TableCell>{formatarMoeda(l.taxa)}</TableCell>}
                           <TableCell>{l.quemAlugouNome}</TableCell>
-                          <TableCell>{l.dataContou || '—'}</TableCell>
+                          <TableCell>{l.dataContou ? formatarDataBR(l.dataContou) : '—'}</TableCell>
                           <TableCell className="text-right">{formatarMoeda(l.valor)}</TableCell>
                           {e.tipo === 'corretor' && (
                             <TableCell className="text-right">
