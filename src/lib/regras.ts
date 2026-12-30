@@ -8,8 +8,9 @@
  *    entre assinatura e pagamento. Captação sem locação aparece no extrato com R$ 0.
  * 4. CAPTADOR CLT: valor fixo por imóvel dele alugado no mês, faixa vale para todos desde o 1º:
  *    1–10 = R$ 35; 11–15 = R$ 70; 16+ = R$ 100. Não recebe percentual, nem comissão por alugar, nem bônus abril.
- * 5. CORRETOR: percentual da taxa, 60% captação / 40% locação. No mês: 0–14 = 30%+20% = 50%;
+ * 5. CORRETOR: percentual da taxa. No mês: 0–14 = 30% captação + 20% locação = 50%;
  *    15–19 = 33%+22% = 55%; 20+ = 36%+24% = 60%. Reserva abril: 5% / 7% / 8% (3+2, 4,2+2,8, 4,8+3,2).
+ *    Os percentuais da faixa JÁ SÃO a divisão 60/40 da taxa — não se aplica a divisão de novo.
  *    Faixa conta toda locação FECHADA NO MÊS pelo corretor (própria ou de imóvel do CLT — decisão 1a).
  * 6. EXTRATO MENSAL por pessoa e mês, PDF, rodapé fixo. Tela geral do gestor com total a pagar no mês.
  * 7. CONTROLES: imóvel repetido, campo obrigatório vazio, data locação < captação, imóvel realugado
@@ -49,6 +50,7 @@ export interface TabelaConfig {
   cor_p_cap_abril_3: number // 4.8
   cor_p_loc_abril_3: number // 3.2
   // Divisão 60/40 do bolo do corretor entre captação e locação
+  // (mantido por compatibilidade de dados; os percentuais das faixas já são a divisão 60/40)
   cor_divisao_captacao: number // 60
 }
 
@@ -262,8 +264,8 @@ export function calcularExtratoCorretor(
   // Faixa: toda locação fechada no mês (assinada + paga) por ele, própria ou de imóvel do CLT
   const fechadasNoMes = lancamentosMes.filter((l) => l.alugou && l.conta)
   const faixaInfo = faixaCorretor(fechadasNoMes.length, cfg)
-  const divCap = cfg.cor_divisao_captacao / 100
-  const divLoc = 1 - divCap
+  // Os percentuais da faixa (ex.: 30% captação + 20% locação) JÁ SÃO a divisão 60/40 da
+  // taxa — a divisão NÃO se aplica de novo (igual a montarExtrato em services/extratos.ts).
 
   const linhas: LinhaCalculoCorretor[] = lancamentosMes.map((l) => {
     const participacao: Participacao =
@@ -281,10 +283,10 @@ export function calcularExtratoCorretor(
       pLocMes = faixaInfo.pLocMes
       pLocAbril = faixaInfo.pLocAbril
     }
-    const comissaoCaptacao = conta && l.captou ? round2((l.taxa * pCapMes * divCap) / 100) : 0
-    const comissaoLocacao = conta && l.alugou ? round2((l.taxa * pLocMes * divLoc) / 100) : 0
-    const reservaCaptacao = conta && l.captou ? round2((l.taxa * pCapAbril * divCap) / 100) : 0
-    const reservaLocacao = conta && l.alugou ? round2((l.taxa * pLocAbril * divLoc) / 100) : 0
+    const comissaoCaptacao = conta && l.captou ? round2((l.taxa * pCapMes) / 100) : 0
+    const comissaoLocacao = conta && l.alugou ? round2((l.taxa * pLocMes) / 100) : 0
+    const reservaCaptacao = conta && l.captou ? round2((l.taxa * pCapAbril) / 100) : 0
+    const reservaLocacao = conta && l.alugou ? round2((l.taxa * pLocAbril) / 100) : 0
     return {
       lancamentoId: l.id,
       codigoImovel: l.codigoImovel,
@@ -292,11 +294,11 @@ export function calcularExtratoCorretor(
       participacao,
       conta,
       mes: mesDaComissao(l.dataAssinatura, l.dataPagamentoTaxa),
-      pCapMes: l.captou ? round2(pCapMes * divCap) : 0,
-      pLocMes: l.alugou ? round2(pLocMes * divLoc) : 0,
       comissaoCaptacao,
       comissaoLocacao,
       comissaoMes: round2(comissaoCaptacao + comissaoLocacao),
+      pCapMes: l.captou ? round2(pCapMes) : 0,
+      pLocMes: l.alugou ? round2(pLocMes) : 0,
       reservaAbril: round2(reservaCaptacao + reservaLocacao),
     }
   })
