@@ -77,21 +77,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         try {
           await pb.collection('users').authWithPassword(email, senha)
         } catch (err) {
-          return { success: false, error: (err as Error).message || 'Credenciais inválidas.' }
+          const status = (err as { status?: number }).status
+          const error =
+            status === 400
+              ? 'E-mail ou senha incorretos. Confira os dados ou use "Esqueci minha senha".'
+              : 'Não foi possível entrar agora. Tente novamente em instantes.'
+          return { success: false, error }
         }
         const reg = pb.authStore.record
-        if (reg) {
-          const status = (reg.status_aprovacao as StatusAprovacao) || 'aprovado'
-          if (status === 'pendente' || status === 'recusado' || status === 'inativo') {
-            pb.authStore.clear()
-            const msgs: Record<string, string> = {
-              pendente: 'Seu cadastro foi enviado para aprovação do administrador.',
-              recusado: 'Seu cadastro foi recusado pelo administrador.',
-              inativo: 'Sua conta está inativa. Fale com o administrador.',
-            }
-            return { success: false, error: msgs[status] }
-          }
+        if (!reg || !reg.id) {
+          pb.authStore.clear()
+          return { success: false, error: 'Não foi possível abrir sua sessão. Tente novamente.' }
         }
+        const status = (reg.status_aprovacao as StatusAprovacao) || 'aprovado'
+        if (status === 'pendente' || status === 'recusado' || status === 'inativo') {
+          pb.authStore.clear()
+          const msgs: Record<string, string> = {
+            pendente: 'Seu cadastro foi enviado para aprovação do administrador.',
+            recusado: 'Seu cadastro foi recusado pelo administrador.',
+            inativo: 'Sua conta está inativa. Fale com o administrador.',
+          }
+          return { success: false, error: msgs[status] }
+        }
+        // Atualiza o usuário já na entrada: a navegação não depende só do listener do authStore.
+        setUser(paraUsuarioApp(reg))
         return { success: true }
       },
       async cadastrar(nome, email, senha, tipoPessoa) {

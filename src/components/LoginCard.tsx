@@ -31,7 +31,11 @@ export default function LoginCard({ aoEntrar }: Props) {
     setEnviando(true)
     try {
       if (modo === 'login') {
-        await login(email.trim(), senha)
+        const resultado = await login(email.trim(), senha)
+        if (!resultado.success) {
+          setErros([resultado.error || 'Não foi possível entrar. Tente novamente.'])
+          return
+        }
         toast({ title: 'Bem-vindo de volta!' })
         aoEntrar?.()
       } else {
