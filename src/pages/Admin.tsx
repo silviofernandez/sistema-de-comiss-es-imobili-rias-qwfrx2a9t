@@ -31,6 +31,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog'
 import { Settings2, Plus, History, Pencil } from 'lucide-react'
+import Aprovacoes from '@/components/admin/Aprovacoes'
 
 type Tabela = Configuracao['tabela']
 
@@ -132,6 +133,7 @@ export default function AdminPage() {
       <Tabs defaultValue="config" aria-label="Painel do administrador">
         <TabsList>
           <TabsTrigger value="config">Configuração</TabsTrigger>
+          <TabsTrigger value="aprovacoes">Aprovações</TabsTrigger>
           <TabsTrigger value="logs">Log de auditoria</TabsTrigger>
         </TabsList>
 
@@ -411,6 +413,10 @@ export default function AdminPage() {
               </Card>
             ))
           )}
+        </TabsContent>
+
+        <TabsContent value="aprovacoes" className="space-y-4">
+          <Aprovacoes />
         </TabsContent>
 
         <TabsContent value="logs" className="space-y-4">

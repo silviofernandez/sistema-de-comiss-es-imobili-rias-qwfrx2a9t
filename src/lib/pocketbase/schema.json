@@ -1,15 +1,15 @@
 {
-  "generatedAt": "2026-12-30T09:18:09.156Z",
+  "generatedAt": "2026-12-30T10:54:34.774Z",
   "collections": [
     {
       "name": "users",
       "type": "auth",
       "apiRules": {
-        "list": "id = @request.auth.id",
-        "view": "id = @request.auth.id",
+        "list": "papel = 'gestor' || id = @request.auth.id",
+        "view": "papel = 'gestor' || id = @request.auth.id",
         "create": "",
-        "update": "id = @request.auth.id",
-        "delete": "id = @request.auth.id"
+        "update": "id = @request.auth.id || papel = 'gestor'",
+        "delete": "@request.auth.id != '' && papel = 'gestor'"
       },
       "fields": [
         {
@@ -29,14 +29,86 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
+        },
+        {
+          "name": "papel",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": [
+            "gestor",
+            "aprovado"
+          ]
+        },
+        {
+          "name": "status_aprovacao",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": [
+            "pendente",
+            "aprovado",
+            "recusado",
+            "inativo"
+          ]
+        },
+        {
+          "name": "nivel_acesso",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": [
+            "extrato_proprio",
+            "extrato_equipe"
+          ]
+        },
+        {
+          "name": "tipo_pessoa",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": [
+            "corretor",
+            "captador_clt"
+          ]
+        },
+        {
+          "name": "pessoa_id",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "pessoas"
+        },
+        {
+          "name": "nome_completo",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "decidido_por",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "decidido_em",
+          "type": "date",
+          "required": false,
+          "system": false
         }
       ],
       "indexes": [
@@ -96,17 +168,24 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
-      "indexes": ["CREATE INDEX idx_corretores_nome ON corretores (nome)"]
+      "indexes": [
+        "CREATE INDEX idx_corretores_nome ON corretores (nome)"
+      ]
     },
     {
       "name": "captacoes",
@@ -142,7 +221,10 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": ["externo", "clt"]
+          "selectValues": [
+            "externo",
+            "clt"
+          ]
         },
         {
           "name": "captador_nome",
@@ -162,7 +244,11 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": ["disponivel", "alugado", "inativo"]
+          "selectValues": [
+            "disponivel",
+            "alugado",
+            "inativo"
+          ]
         },
         {
           "name": "data_captacao",
@@ -181,14 +267,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
       "indexes": [
@@ -233,7 +324,10 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": ["externo", "clt"]
+          "selectValues": [
+            "externo",
+            "clt"
+          ]
         },
         {
           "name": "captador_nome",
@@ -342,14 +436,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
       "indexes": [
@@ -416,7 +515,10 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": ["agendada", "paga"]
+          "selectValues": [
+            "agendada",
+            "paga"
+          ]
         },
         {
           "name": "resumo_corretores",
@@ -435,17 +537,24 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
-      "indexes": ["CREATE UNIQUE INDEX idx_apuracoes_mes ON apuracoes (mes_referencia)"]
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_apuracoes_mes ON apuracoes (mes_referencia)"
+      ]
     },
     {
       "name": "metas_ranking",
@@ -475,17 +584,24 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
-      "indexes": ["CREATE UNIQUE INDEX idx_metas_ranking_mes ON metas_ranking (mes)"]
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_metas_ranking_mes ON metas_ranking (mes)"
+      ]
     },
     {
       "name": "pessoas",
@@ -509,7 +625,10 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": ["corretor", "captador_clt"]
+          "selectValues": [
+            "corretor",
+            "captador_clt"
+          ]
         },
         {
           "name": "ativo",
@@ -546,17 +665,24 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
-      "indexes": ["CREATE INDEX idx_pessoas_nome ON pessoas (nome)"]
+      "indexes": [
+        "CREATE INDEX idx_pessoas_nome ON pessoas (nome)"
+      ]
     },
     {
       "name": "lancamentos",
@@ -624,7 +750,11 @@
           "type": "select",
           "required": true,
           "system": false,
-          "selectValues": ["captado", "aguardando_taxa", "alugado"]
+          "selectValues": [
+            "captado",
+            "aguardando_taxa",
+            "alugado"
+          ]
         },
         {
           "name": "pagar_captacao_novamente",
@@ -643,14 +773,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
       "indexes": [
@@ -700,17 +835,24 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
-      "indexes": ["CREATE INDEX idx_configuracoes_inicio ON configuracoes (data_inicio)"]
+      "indexes": [
+        "CREATE INDEX idx_configuracoes_inicio ON configuracoes (data_inicio)"
+      ]
     },
     {
       "name": "meses_fechados",
@@ -752,17 +894,24 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
-      "indexes": ["CREATE UNIQUE INDEX idx_meses_fechados_mes ON meses_fechados (mes_referencia)"]
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_meses_fechados_mes ON meses_fechados (mes_referencia)"
+      ]
     },
     {
       "name": "ajustes",
@@ -805,17 +954,24 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
-      "indexes": ["CREATE INDEX idx_ajustes_lancamento ON ajustes (lancamento_id)"]
+      "indexes": [
+        "CREATE INDEX idx_ajustes_lancamento ON ajustes (lancamento_id)"
+      ]
     },
     {
       "name": "logs_auditoria",
@@ -881,17 +1037,24 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
-      "indexes": ["CREATE INDEX idx_logs_entidade ON logs_auditoria (entidade, entidade_id)"]
+      "indexes": [
+        "CREATE INDEX idx_logs_entidade ON logs_auditoria (entidade, entidade_id)"
+      ]
     }
   ]
 }

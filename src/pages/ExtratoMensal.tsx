@@ -30,6 +30,7 @@ import {
 import { Separator } from '@/components/ui/separator'
 import { FileDown, Lock } from 'lucide-react'
 import { formatarMoeda } from '@/lib/comissoes'
+import { useAuth, nivelEfetivo } from '@/contexts/AuthContext'
 
 function mesesRecentes(qtd = 18): string[] {
   const lista: string[] = []
@@ -111,6 +112,9 @@ function exportarPDF(extrato: ExtratoPessoa, mes: string) {
 }
 
 export default function ExtratoMensalPage() {
+  const { user } = useAuth()
+  const nivel = nivelEfetivo(user!)
+  const podeFecharMes = nivel === 'total'
   const [mes, setMes] = useState(mesesRecentes(1)[0])
   const [pessoaFiltro, setPessoaFiltro] = useState<string>('todas')
   const [pessoas, setPessoas] = useState<Pessoa[]>([])
@@ -195,14 +199,16 @@ export default function ExtratoMensalPage() {
               </SelectContent>
             </Select>
           </div>
-          <Button
-            variant={fechado ? 'secondary' : 'destructive'}
-            onClick={handleFecharMes}
-            disabled={fechado}
-          >
-            <Lock className="w-4 h-4 mr-2" aria-hidden="true" />
-            {fechado ? 'Mês fechado' : 'Fechar mês'}
-          </Button>
+          {podeFecharMes && (
+            <Button
+              variant={fechado ? 'secondary' : 'destructive'}
+              onClick={handleFecharMes}
+              disabled={fechado}
+            >
+              <Lock className="w-4 h-4 mr-2" aria-hidden="true" />
+              {fechado ? 'Mês fechado' : 'Fechar mês'}
+            </Button>
+          )}
         </div>
       </div>
 

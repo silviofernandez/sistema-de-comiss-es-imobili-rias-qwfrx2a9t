@@ -1,124 +1,157 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from 'react'
+import { createContext, useContext, useEffect, useMemo, useState, ReactNode } from 'react'
 import pb from '@/lib/pocketbase/client'
+import type { RecordModel } from 'pocketbase'
 
-interface User {
+export type StatusAprovacao = 'pendente' | 'aprovado' | 'recusado' | 'inativo'
+export type NivelAcesso = 'extrato_proprio' | 'extrato_equipe'
+export type PapelUsuario = 'gestor' | 'aprovado'
+
+export interface UsuarioApp {
   id: string
   email: string
-  name?: string
-  avatar?: string
+  nome: string
+  papel: PapelUsuario
+  status: StatusAprovacao
+  nivel: NivelAcesso | ''
+  tipoPessoa: 'corretor' | 'captador_clt' | ''
+  pessoaId: string
 }
 
-interface AuthContextType {
-  user: User | null
-  isLoading: boolean
-  login: (email: string, pass: string) => Promise<{ success: boolean; error?: string }>
-  logout: () => void
-  requestPasswordReset: (email: string) => Promise<{ success: boolean; error?: string }>
-  confirmPasswordReset: (
-    token: string,
+interface ResultadoAuth {
+  success: boolean
+  error?: string
+}
+
+interface AuthContexto {
+  user: UsuarioApp | null
+  ehGestor: boolean
+  carregando: boolean
+  login: (email: string, senha: string) => Promise<ResultadoAuth>
+  cadastrar: (
+    nome: string,
+    email: string,
     senha: string,
-  ) => Promise<{ success: boolean; error?: string }>
+    tipoPessoa: 'corretor' | 'captador_clt',
+  ) => Promise<ResultadoAuth>
+  logout: () => void
+  confirmPasswordReset: (token: string, senha: string) => Promise<ResultadoAuth>
+  atualizarUsuario: () => Promise<void>
 }
 
-const AuthContext = createContext<AuthContextType>({
-  user: null,
-  isLoading: true,
-  login: async () => ({ success: false }),
-  logout: () => {},
-  requestPasswordReset: async () => ({ success: false }),
-  confirmPasswordReset: async () => ({ success: false }),
-})
+const AuthContext = createContext<AuthContexto | undefined>(undefined)
+
+function paraUsuarioApp(reg: RecordModel): UsuarioApp {
+  return {
+    id: reg.id,
+    email: reg.email ?? '',
+    nome: reg.nome_completo || reg.name || reg.email || '',
+    papel: (reg.papel as PapelUsuario) || 'aprovado',
+    status: (reg.status_aprovacao as StatusAprovacao) || 'aprovado',
+    nivel: (reg.nivel_acesso as NivelAcesso) || '',
+    tipoPessoa: (reg.tipo_pessoa as 'corretor' | 'captador_clt') || '',
+    pessoaId: reg.pessoa_id || '',
+  }
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
+  const [user, setUser] = useState<UsuarioApp | null>(null)
+  const [carregando, setCarregando] = useState(true)
 
   useEffect(() => {
-    // Carregar estado inicial da sessão PocketBase
-    if (pb.authStore.isValid && pb.authStore.record) {
-      setUser({
-        id: pb.authStore.record.id,
-        email: pb.authStore.record.email || '',
-        name: pb.authStore.record.name || 'Gestor Imobiliária',
-        avatar: pb.authStore.record.avatar || '',
-      })
-    } else {
-      setUser(null)
+    function sincroniza() {
+      const reg = pb.authStore.record
+      setUser(reg && reg.id ? paraUsuarioApp(reg) : null)
+      setCarregando(false)
     }
-    setIsLoading(false)
-
-    // Escutar mudanças no authStore
-    const unsubscribe = pb.authStore.onChange(() => {
-      if (pb.authStore.isValid && pb.authStore.record) {
-        setUser({
-          id: pb.authStore.record.id,
-          email: pb.authStore.record.email || '',
-          name: pb.authStore.record.name || 'Gestor Imobiliária',
-          avatar: pb.authStore.record.avatar || '',
-        })
-      } else {
-        setUser(null)
-      }
-    })
-
-    return () => {
-      unsubscribe()
-    }
+    sincroniza()
+    const desinscreve = pb.authStore.onChange(sincroniza)
+    return () => desinscreve()
   }, [])
 
-  const login = async (email: string, pass: string) => {
-    try {
-      const authData = await pb.collection('users').authWithPassword(email, pass)
-      setUser({
-        id: authData.record.id,
-        email: authData.record.email || '',
-        name: authData.record.name || 'Gestor Imobiliária',
-        avatar: authData.record.avatar || '',
-      })
-      return { success: true }
-    } catch (err: unknown) {
-      const errorMsg = (err as { message?: string })?.message || 'E-mail ou senha incorretos.'
-      return { success: false, error: errorMsg }
-    }
-  }
-
-  const logout = () => {
-    pb.authStore.clear()
-    setUser(null)
-  }
-
-  const requestPasswordReset = async (email: string) => {
-    try {
-      await pb.collection('users').requestPasswordReset(email)
-      return { success: true }
-    } catch (err: unknown) {
-      const errorMsg =
-        (err as { message?: string })?.message || 'Erro ao solicitar recuperação de senha.'
-      return { success: false, error: errorMsg }
-    }
-  }
-
-  const confirmPasswordReset = async (token: string, senha: string) => {
-    try {
-      await pb.collection('users').confirmPasswordReset(token, senha, senha)
-      return { success: true }
-    } catch (err: unknown) {
-      const errorMsg =
-        (err as { message?: string })?.message ||
-        'Token de redefinição inválido ou expirado. Solicite um novo link.'
-      return { success: false, error: errorMsg }
-    }
-  }
-
-  return (
-    <AuthContext.Provider
-      value={{ user, isLoading, login, logout, requestPasswordReset, confirmPasswordReset }}
-    >
-      {children}
-    </AuthContext.Provider>
+  const valor = useMemo<AuthContexto>(
+    () => ({
+      user,
+      ehGestor: user?.papel === 'gestor',
+      carregando,
+      async login(email, senha) {
+        try {
+          await pb.collection('users').authWithPassword(email, senha)
+        } catch (err) {
+          return { success: false, error: (err as Error).message || 'Credenciais inválidas.' }
+        }
+        const reg = pb.authStore.record
+        if (reg) {
+          const status = (reg.status_aprovacao as StatusAprovacao) || 'aprovado'
+          if (status === 'pendente' || status === 'recusado' || status === 'inativo') {
+            pb.authStore.clear()
+            const msgs: Record<string, string> = {
+              pendente: 'Seu cadastro foi enviado para aprovação do administrador.',
+              recusado: 'Seu cadastro foi recusado pelo administrador.',
+              inativo: 'Sua conta está inativa. Fale com o administrador.',
+            }
+            return { success: false, error: msgs[status] }
+          }
+        }
+        return { success: true }
+      },
+      async cadastrar(nome, email, senha, tipoPessoa) {
+        try {
+          await pb.collection('users').create({
+            nome_completo: nome,
+            email,
+            password: senha,
+            passwordConfirm: senha,
+            tipo_pessoa: tipoPessoa,
+          })
+          return { success: true }
+        } catch (err) {
+          return { success: false, error: (err as Error).message || 'Erro ao criar conta.' }
+        }
+      },
+      async confirmPasswordReset(token, senha) {
+        try {
+          await pb.collection('users').confirmPasswordReset(token, senha, senha)
+          return { success: true }
+        } catch (err) {
+          return {
+            success: false,
+            error: (err as Error).message || 'Não foi possível redefinir a senha.',
+          }
+        }
+      },
+      logout() {
+        pb.authStore.clear()
+      },
+      async atualizarUsuario() {
+        const reg = pb.authStore.record
+        if (!reg) return
+        try {
+          const fresco = await pb.collection('users').getOne(reg.id)
+          pb.authStore.save(pb.authStore.token, fresco)
+        } catch {
+          // mantém o estado atual
+        }
+      },
+    }),
+    [user, carregando],
   )
+
+  return <AuthContext.Provider value={valor}>{children}</AuthContext.Provider>
 }
 
-export function useAuth() {
-  return useContext(AuthContext)
+// eslint-disable-next-line react-refresh/only-export-components
+export function useAuth(): AuthContexto {
+  const ctx = useContext(AuthContext)
+  if (!ctx) throw new Error('useAuth precisa estar dentro de <AuthProvider>')
+  return ctx
+}
+
+/** Nível efetivo de acesso na tela: gestor vê tudo; aprovado vê só o nível liberado. */
+export function nivelEfetivo(
+  user: UsuarioApp | null,
+): 'total' | 'extrato_proprio' | 'extrato_equipe' {
+  if (!user) return 'extrato_proprio'
+  if (user.papel === 'gestor') return 'total'
+  if (user.status !== 'aprovado') return 'extrato_proprio'
+  return user.nivel === 'extrato_equipe' ? 'extrato_equipe' : 'extrato_proprio'
 }

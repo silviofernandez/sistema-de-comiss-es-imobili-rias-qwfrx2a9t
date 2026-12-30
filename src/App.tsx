@@ -3,7 +3,8 @@ import { Toaster } from '@/components/ui/toaster'
 import { Toaster as Sonner } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { AuthProvider } from '@/contexts/AuthContext'
-import Layout from '@/components/Layout'
+import Layout, { ExigirGestor, ExigirNivel } from '@/components/Layout'
+import MeuExtratoPage from '@/pages/MeuExtrato'
 
 import Dashboard from '@/pages/Dashboard'
 import FechamentoRapidoPage from '@/pages/FechamentoRapido'
@@ -26,16 +27,94 @@ const App = () => (
         <Sonner />
         <Routes>
           <Route element={<Layout />}>
-            <Route path="/" element={<Dashboard />} />
-            <Route path="/fechamento" element={<FechamentoRapidoPage />} />
-            <Route path="/corretores" element={<CorretoresPage />} />
-            <Route path="/corretores/:id" element={<FichaCorretorPage />} />
-            <Route path="/captacoes" element={<CaptacoesPage />} />
-            <Route path="/apuracao" element={<ApuracaoMensalPage />} />
-            <Route path="/pessoas" element={<PessoasPage />} />
-            <Route path="/lancamentos" element={<LancamentosPage />} />
-            <Route path="/extrato" element={<ExtratoMensalPage />} />
-            <Route path="/admin" element={<AdminPage />} />
+            <Route
+              path="/"
+              element={
+                <ExigirGestor>
+                  <Dashboard />
+                </ExigirGestor>
+              }
+            />
+            <Route
+              path="/fechamento"
+              element={
+                <ExigirGestor>
+                  <FechamentoRapidoPage />
+                </ExigirGestor>
+              }
+            />
+            <Route
+              path="/corretores"
+              element={
+                <ExigirGestor>
+                  <CorretoresPage />
+                </ExigirGestor>
+              }
+            />
+            <Route
+              path="/corretores/:id"
+              element={
+                <ExigirGestor>
+                  <FichaCorretorPage />
+                </ExigirGestor>
+              }
+            />
+            <Route
+              path="/captacoes"
+              element={
+                <ExigirGestor>
+                  <CaptacoesPage />
+                </ExigirGestor>
+              }
+            />
+            <Route
+              path="/apuracao"
+              element={
+                <ExigirGestor>
+                  <ApuracaoMensalPage />
+                </ExigirGestor>
+              }
+            />
+            <Route
+              path="/pessoas"
+              element={
+                <ExigirGestor>
+                  <PessoasPage />
+                </ExigirGestor>
+              }
+            />
+            <Route
+              path="/lancamentos"
+              element={
+                <ExigirGestor>
+                  <LancamentosPage />
+                </ExigirGestor>
+              }
+            />
+            <Route
+              path="/extrato"
+              element={
+                <ExigirNivel niveis={['extrato_proprio', 'extrato_equipe']}>
+                  <ExtratoMensalPage />
+                </ExigirNivel>
+              }
+            />
+            <Route
+              path="/meu-extrato"
+              element={
+                <ExigirNivel niveis={['extrato_proprio']}>
+                  <MeuExtratoPage />
+                </ExigirNivel>
+              }
+            />
+            <Route
+              path="/admin"
+              element={
+                <ExigirGestor>
+                  <AdminPage />
+                </ExigirGestor>
+              }
+            />
           </Route>
           <Route path="/redefinir-senha" element={<RedefinirSenhaPage />} />
           <Route path="*" element={<NotFound />} />

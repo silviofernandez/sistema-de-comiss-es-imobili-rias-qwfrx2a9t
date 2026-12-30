@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { Outlet, useLocation, NavLink, Link } from 'react-router-dom'
-import { useAuth } from '@/contexts/AuthContext'
-import { LoginCard } from '@/components/LoginCard'
+import { Outlet, useLocation, NavLink, Link, Navigate } from 'react-router-dom'
+import { useAuth, nivelEfetivo, NivelAcesso } from '@/contexts/AuthContext'
+import LoginCard from '@/components/LoginCard'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import {
@@ -19,10 +19,11 @@ import {
   FileText,
   ShieldCheck,
   UserPlus,
+  FileDown,
 } from 'lucide-react'
 
 export default function Layout() {
-  const { user, isLoading, logout } = useAuth()
+  const { user, carregando, logout, ehGestor } = useAuth()
   const { pathname } = useLocation()
   const mainRef = useRef<HTMLElement>(null)
   const lastPath = useRef(pathname)
@@ -36,7 +37,7 @@ export default function Layout() {
     setMobileMenuOpen(false)
   }, [pathname])
 
-  if (isLoading) {
+  if (carregando) {
     return (
       <div className="min-h-dvh flex items-center justify-center">
         <p className="text-muted-foreground animate-pulse">Carregando sistema…</p>
@@ -48,16 +49,43 @@ export default function Layout() {
     return <LoginCard />
   }
 
+  // Conta bloqueada: pendente/recusado/inativo não entra (defesa extra no front;
+  // o servidor já bloqueia o login).
+  if (user.status !== 'aprovado') {
+    const mensagens: Record<string, string> = {
+      pendente: 'Seu cadastro foi enviado para aprovação do administrador.',
+      recusado: 'Seu cadastro foi recusado pelo administrador.',
+      inativo: 'Sua conta está inativa. Fale com o administrador da imobiliária.',
+    }
+    return (
+      <div className="min-h-dvh flex items-center justify-center px-4">
+        <div className="max-w-md text-center space-y-4">
+          <h1 className="text-2xl font-bold">Aguardando liberação</h1>
+          <p className="text-muted-foreground">{mensagens[user.status]}</p>
+          <Button variant="outline" onClick={logout}>
+            Voltar ao login
+          </Button>
+        </div>
+      </div>
+    )
+  }
+
+  const nivel = nivelEfetivo(user)
+  const soExtratoProprio = nivel === 'extrato_proprio'
+
   const navItems = [
-    { to: '/', label: 'Painel Geral', icon: LayoutDashboard },
-    { to: '/fechamento', label: 'Fechamento Rápido', icon: Zap, highlight: true },
-    { to: '/lancamentos', label: 'Lançamentos', icon: ClipboardList },
-    { to: '/pessoas', label: 'Pessoas', icon: UserPlus },
+    ...(ehGestor ? [{ to: '/', label: 'Painel Geral', icon: LayoutDashboard }] : []),
+    ...(ehGestor
+      ? [{ to: '/fechamento', label: 'Fechamento Rápido', icon: Zap, highlight: true }]
+      : []),
+    ...(ehGestor ? [{ to: '/lancamentos', label: 'Lançamentos', icon: ClipboardList }] : []),
+    ...(ehGestor ? [{ to: '/pessoas', label: 'Pessoas', icon: UserPlus }] : []),
     { to: '/extrato', label: 'Extrato Mensal', icon: FileText },
-    { to: '/corretores', label: 'Corretores', icon: Users },
-    { to: '/captacoes', label: 'Captações', icon: Home },
-    { to: '/apuracao', label: 'Apuração Mensal', icon: CalendarCheck2 },
-    { to: '/admin', label: 'Admin', icon: ShieldCheck },
+    ...(ehGestor ? [{ to: '/corretores', label: 'Corretores', icon: Users }] : []),
+    ...(ehGestor ? [{ to: '/captacoes', label: 'Captações', icon: Home }] : []),
+    ...(ehGestor ? [{ to: '/apuracao', label: 'Apuração Mensal', icon: CalendarCheck2 }] : []),
+    ...(ehGestor ? [{ to: '/admin', label: 'Admin', icon: ShieldCheck }] : []),
+    ...(soExtratoProprio ? [{ to: '/meu-extrato', label: 'Meu extrato', icon: FileDown }] : []),
   ]
 
   return (
@@ -103,7 +131,7 @@ export default function Layout() {
                       isActive
                         ? 'bg-primary/10 text-primary font-semibold'
                         : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-                    } ${item.highlight ? 'border border-primary/30 text-primary' : ''}`
+                    } ${'highlight' in item && item.highlight ? 'border border-primary/30 text-primary' : ''}`
                   }
                 >
                   <Icon className="w-4 h-4" aria-hidden="true" />
@@ -117,9 +145,9 @@ export default function Layout() {
           <div className="hidden md:flex items-center gap-3">
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
               <UserCircle2 className="w-4 h-4 text-primary" aria-hidden="true" />
-              <span className="font-medium text-foreground">{user.name || user.email}</span>
+              <span className="font-medium text-foreground">{user.nome || user.email}</span>
               <Badge variant="outline" className="text-[10px] px-1.5 py-0">
-                Gestor
+                {ehGestor ? 'Gestor' : nivel === 'extrato_equipe' ? 'Equipe' : 'Visualização'}
               </Badge>
             </div>
             <Button
@@ -201,4 +229,30 @@ export default function Layout() {
       </footer>
     </div>
   )
+}
+
+/** Guarda de rota: bloqueia o que o nível de acesso não libera. */
+export function ExigirGestor({ children }: { children: React.ReactNode }) {
+  const { user, carregando, ehGestor } = useAuth()
+  if (carregando) return null
+  if (!user) return <Navigate to="/" replace />
+  if (!ehGestor) return <Navigate to="/extrato" replace />
+  return <>{children}</>
+}
+
+export function ExigirNivel({
+  niveis,
+  children,
+}: {
+  niveis: NivelAcesso[]
+  children: React.ReactNode
+}) {
+  const { user, carregando } = useAuth()
+  if (carregando) return null
+  if (!user) return <Navigate to="/" replace />
+  if (user.status !== 'aprovado') return <Navigate to="/" replace />
+  const nivel = nivelEfetivo(user)
+  if (nivel === 'total') return <>{children}</>
+  if (!niveis.includes(nivel as NivelAcesso)) return <Navigate to="/extrato" replace />
+  return <>{children}</>
 }
