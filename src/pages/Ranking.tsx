@@ -5,7 +5,7 @@ import { Progress } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/skeleton'
 import { calcularRanking, aplicarMeta, obterMetaDoMes, ItemRanking } from '@/services/ranking'
 import { formatarMesReferencia } from '@/lib/comissoes'
-import { usarCelebracaoMeta, sinoAnimadoClassName } from '@/hooks/use-celebracao'
+import { useCelebracaoMeta, sinoAnimadoClassName } from '@/hooks/use-celebracao'
 import { Trophy, Medal, Bell, Target, Crown } from 'lucide-react'
 
 interface ItemComMeta extends ItemRanking {
@@ -71,7 +71,7 @@ export default function RankingPage() {
     () => itens.filter((i) => i.bateuMeta).map((i) => i.nome),
     [itens],
   )
-  usarCelebracaoMeta(nomesQueBateram, meta)
+  useCelebracaoMeta(nomesQueBateram, meta)
 
   const podio = itens.slice(0, 3)
   const resto = itens.slice(3)

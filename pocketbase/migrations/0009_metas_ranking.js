@@ -26,10 +26,8 @@ migrate(
         type: 'base',
         listRule,
         viewRule: listRule,
-        createRule:
-          "@request.auth.papel = 'gestor' && @request.body.mes != '' && @request.body.meta_locacoes >= 0",
-        updateRule:
-          "@request.auth.papel = 'gestor' && @request.body.mes:isset = false && @request.body.meta_locacoes >= 0",
+        createRule: "@request.auth.papel = 'gestor'",
+        updateRule: "@request.auth.papel = 'gestor'",
         deleteRule: "@request.auth.papel = 'gestor'",
         fields: [
           { name: 'mes', type: 'text', required: true }, // YYYY-MM
@@ -48,7 +46,7 @@ migrate(
       col.createRule =
         "@request.auth.papel = 'gestor' && @request.body.mes != '' && @request.body.meta_locacoes >= 0"
       col.updateRule =
-        "@request.auth.papel = 'gestor' && @request.body.mes:isset = false && @request.body.meta_locacoes >= 0"
+        "@request.auth.papel = 'gestor' && @request.body.mes:changed = false && @request.body.meta_locacoes >= 0"
       col.deleteRule = "@request.auth.papel = 'gestor'"
       app.save(col)
     }

@@ -62,7 +62,7 @@ function dispararConfetes(): void {
  * Respeita prefers-reduced-motion (nada de confete; sino fica silencioso também).
  * Toca UMA vez por corretor/meta — não repete a cada render.
  */
-export function usarCelebracaoMeta(nomesQueBateram: string[], meta: number | null): Set<string> {
+export function useCelebracaoMeta(nomesQueBateram: string[], meta: number | null): Set<string> {
   const [jaCelebrados, setJaCelebrados] = useState<Set<string>>(new Set())
   const chaveMeta = meta === null ? 'sem-meta' : String(meta)
   const chavesAnteriores = useRef<Set<string>>(new Set())

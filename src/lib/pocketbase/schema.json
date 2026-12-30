@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-30T10:57:28.117Z",
+  "generatedAt": "2026-12-30T11:13:04.546Z",
   "collections": [
     {
       "name": "users",
@@ -506,9 +506,9 @@
       "apiRules": {
         "list": "@request.auth.id != ''",
         "view": "@request.auth.id != ''",
-        "create": "@request.auth.id != ''",
-        "update": "@request.auth.id != ''",
-        "delete": "@request.auth.id != ''"
+        "create": "@request.auth.papel = 'gestor' && @request.body.mes != '' && @request.body.meta_locacoes >= 0",
+        "update": "@request.auth.papel = 'gestor' && @request.body.mes:changed = false && @request.body.meta_locacoes >= 0",
+        "delete": "@request.auth.papel = 'gestor'"
       },
       "fields": [
         {
